@@ -33,14 +33,14 @@ When pointing the remote to the sensor and pressing any button, we get the follo
 
 This is great news since the NEC protocol is widely supported and we only have to find out the structure of the 32bit value instead of also analyzing the protocol used.
 
-## Getting the first bits: On/Off
+## Getting the most important Bit: On/Off
 
 This step will be the easiest part. Simply pointing the remote to the arduino and switching on/off multiple times, the packets yield the following data.
 
-    12181140
-    12181040
-    12181140
-    12181040
+    12181120
+    12181020
+    12181120
+    12181020
 
 Comparing the 2 codes, it becomes obvious that on/off toggles one bit.
 
@@ -52,3 +52,36 @@ I use the notation as in RFCs where bits in network protocols are shown to give 
     |                    |ON|                       |
     +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
 
+## The 2nd important value: temperature
+
+Getting a single on/off bit was easy, but getting a value may be a bigger challenge.
+
+So lets again send some messages to the arduino to see what happens when the temperature is changed.
+
+    12181000 //set to 20°C
+    12181020 //set to 20°C
+    121810A0 //set to 21°C
+    12181060 //set to 22°C
+    121810E0 //set to 23°C
+    12181004 //set to 32°C
+
+**Observation:** Changing the temperature changes the last byte
+
+    +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+    |                                               |
+    +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+    |                    |ON|    Temperature        |
+    +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+
+This is good, but the values are not clearly logical. 20°C->21°C->22°C is 0x20->0xA0->0x60. The only good point is that 16°C is mapped to 0x00. So lets start there and take a look at the bits
+
+    16°C 0000 0000
+    17°C 1000 0000
+    18°C 0100 0000
+    19°C 1100 0000
+    20°C 0010 0000
+
+Hey! There is a pattern. The bits are simply flipped.
+Extending the IRRecvDump sketch to display the last byte flipped yields a simple picture.
+
+16°C to 32°C is assigned to 0-16 while 61°F to 89°F is assigned to 61-89.
