@@ -1,5 +1,11 @@
 Welcome to the ESPAircon wiki!
 
-The Demo-Board in its natural habitat:
+See how to reverse-engineer the serial code here: [Steps of the reverse engineering](https://github.com/zeroflow/ESPAircon/wiki/Steps-of-the-reverse-engineering)
+
+The Demo-Board in its natural habitat: 
 
 ![](http://i.imgur.com/dj5SKQd.jpg)
+
+The simple python web-ui
+
+![](http://i.imgur.com/sOEXWCH.png)
