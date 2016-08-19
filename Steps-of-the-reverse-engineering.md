@@ -16,3 +16,39 @@ Changing the values on the remote and on the unit revealed that all settings ent
 
 **Observation / Assumption:** Each IR-Packet sends the whole configuration
 
+# Decoding the IR Packet
+
+## Hardware
+
+First we need to check if the remote speaks a known IR protocol (Sony, Panasonic, ...)
+
+To do this, we whip out an Arduino, connect a IR receiver and load the IRRecvDump from https://github.com/z3t0/Arduino-IRremote
+
+When pointing the remote to the sensor and pressing any button, we get the following infomation from the serial terminal.
+
+    Decoded NEC:
+    12181140 (32 bits)
+
+**Observation:** The remote sends in NEC format, 32 bits of data
+
+This is great news since the NEC protocol is widely supported and we only have to find out the structure of the 32bit value instead of also analyzing the protocol used.
+
+## Getting the first bits: On/Off
+
+This step will be the easiest part. Simply pointing the remote to the arduino and switching on/off multiple times, the packets yield the following data.
+
+    12181140
+    12181040
+    12181140
+    12181040
+
+Comparing the 2 codes, it becomes obvious that on/off toggles one bit.
+
+I use the notation as in RFCs where bits in network protocols are shown to give a picture of the currently known fields.
+
+    +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+    |                                               |
+    +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+    |                    |ON|                       |
+    +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+
