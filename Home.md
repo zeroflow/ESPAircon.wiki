@@ -9,3 +9,7 @@ The Demo-Board in its natural habitat:
 The simple python web-ui
 
 ![](http://i.imgur.com/sOEXWCH.png)
+
+Basic schematic (only a transistor driving a few LEDs...)
+
+![](http://i.imgur.com/d1H0NHz.png)
