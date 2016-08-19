@@ -85,3 +85,100 @@ Hey! There is a pattern. The bits are simply flipped.
 Extending the IRRecvDump sketch to display the last byte flipped yields a simple picture.
 
 16°C to 32°C is assigned to 0-16 while 61°F to 89°F is assigned to 61-89.
+
+## Next Step: Fan speed
+
+The A/C unit features 3 fanspeeds: High, Medium and Low.
+
+Switching through the modes yields the following codes sent:
+
+    12181000 //High
+    12281000 //Medium
+    12481000 //Low
+
+In that case, only 3 bits changed. Each bit represents one mode (0x1, 0x2, 0x4) while the others dont need to be set.
+So this was not a big riddle to solve.
+
+    +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+    |                          |Lo|Md|Hi|           |
+    +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+    |                    |ON|    Temperature        |
+    +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+
+## Mode
+
+The next setting open for investigation is the operational mode.
+My unit supports A/C, dehumidify and fan only.
+
+I suspect that this will be handled the same way as the fan. But lets take a look.
+
+    12181000 //AC
+    12121000 //Dehumidify
+    12111000 //Fan
+
+So its nearly the same, but the bit 0x4 is not used. Only 0x8, 0x2 and 0x1 get sent by the remote
+
+    +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+    |                          |Lo|Md|Hi|Ac|  |Dh|Bl|
+    +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+    |                    |ON|    Temperature        |
+    +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+
+## Timer: When you only want to start it remote for later
+
+The next portion would be the timer. The unit supports setting a timer to either turn the unit off after a specified number of hours or turn it on.
+
+So lets see what enabling the timer does in the code.
+
+    12181300 //Timer on, Unit on
+    12181100 //Timer off, Unit on
+    12181200 //Timer on, Unit off
+    12181000 //Timer off, Unit off
+
+Now we see, the bit for the timer is in the same byte as the on/off bit. And both on/off and timer get sent in each message.
+
+    +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+    |                          |Lo|Md|Hi|Ac|  |Dh|Bl|
+    +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+    |                 |T |ON|    Temperature        |
+    +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+
+The hunt for the timer value still hasn't ended...
+
+    12188200 //Timer on, 1 hour
+    12184200 //Timer on, 2 hours
+    1218C200 //Timer on, 3 hours
+
+So, only one nibble changes, and as before with the temperature the bits are flipped to 0b1000 is 1 / 0b0100 is 2
+Also, no matter if the timer is enabled or not, the value of the timer is always sent and set to 1 by default.
+
+    +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+    |                          |Lo|Md|Hi|Ac|  |Dh|Bl|
+    +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+    | Timer     |     |T |ON|    Temperature        |
+    +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+
+## Last but not least, °C or °F
+
+The last thing to change on the remote is the switch between °C and °F.
+
+To make it short, here is the bit.
+
+    +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+    |                          |Lo|Md|Hi|Ac|  |Dh|Bl|
+    +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+    | Timer     |  |CF|T |ON|    Temperature        |
+    +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+
+## End
+
+So, all buttons on the remote have been pressed. This leaves only one byte unknown: 0x12 on the start of the code. 
+
+I suspect that this is simply a fixed prefix sent in every message. And so far-it is working
+There are a few bits in the middle of the modes, so I suspect that there are bigger A/C units that may use those remaining 0 bits to have more functionality like a low-noise night mode.
+
+    +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+    |   0x01    |   0x02    |0 |Lo|Md|Hi|Ac|0 |Dh|Bl|
+    +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+    | Timer     |0 |CF|T |ON|    Temperature        |
+    +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
